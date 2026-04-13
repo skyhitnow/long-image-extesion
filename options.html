@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>长图设置</title>
+    <style>
+        body { font-family: system-ui, "Microsoft YaHei", sans-serif; width: 320px; padding: 20px; margin: 0; }
+        h1 { font-size: 18px; margin: 0 0 20px 0; text-align: center; }
+        label { display: block; margin: 16px 0 6px; font-size: 15px; font-weight: 500; }
+        select { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #ddd; font-size: 15px; }
+        button { width: 100%; padding: 12px; margin-top: 24px; background: #10b981; color: white; border: none; border-radius: 12px; font-size: 16px; cursor: pointer; }
+        button:hover { background: #0f9c6e; }
+        .tip { font-size: 13px; color: #666; text-align: center; margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <h1>📱 长图生成设置</h1>
+    
+    <label>字体大小</label>
+    <select id="fontSize">
+        <option value="28">28px（较小）</option>
+        <option value="32">32px</option>
+        <option value="36" selected>36px（推荐）</option>
+        <option value="40">40px</option>
+        <option value="44">44px</option>
+        <option value="48">48px（较大）</option>
+    </select>
+
+    <label>字体样式</label>
+    <select id="fontFamily">
+        <option value='"Noto Sans SC", "Microsoft YaHei", "PingFang SC", sans-serif'>思源黑体 / 微软雅黑 / 苹方（推荐）</option>
+        <option value="Microsoft YaHei">微软雅黑</option>
+        <option value="PingFang SC">苹方 SC（Mac 推荐）</option>
+        <option value="SimSun">宋体</option>
+        <option value="SimHei">黑体</option>
+        <option value="KaiTi">楷体</option>
+    </select>
+
+    <button id="save">保存设置</button>
+    <div class="tip">设置保存后，右键生成的长图会立即使用新字体</div>
+
+    <script src="options.js"></script>
+</body>
+</html>

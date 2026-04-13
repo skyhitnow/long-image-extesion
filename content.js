@@ -17,23 +17,22 @@ function createToast(message) {
     }, 3000);
 }
 
-function generateLongImage(text) {
-    console.log("🎨 content script 开始生成长图，文字长度：", text.length);
-    // ...（后面的代码保持不变，我就不重复贴了，保持你之前的那段 generateLongImage 函数即可）
-    if (!text || !text.trim()) {
-        console.warn("⚠️ 没有文字内容");
-        return;
-    }
+async function generateLongImage(text) {
+    if (!text || !text.trim()) return;
+
+    // 读取用户设置
+    const settings = await chrome.storage.local.get(['fontSize', 'fontFamily']);
+    const FONT_SIZE = settings.fontSize || 36;
+    const FONT_FAMILY = settings.fontFamily || '"Noto Sans SC", "Microsoft YaHei", "PingFang SC", sans-serif';
+    const LINE_HEIGHT = Math.round(FONT_SIZE * 1.5);
 
     const WIDTH = 720;
     const PADDING = 60;
-    const FONT_SIZE = 36;
-    const LINE_HEIGHT = 54;
 
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
 
-    ctx.font = `${FONT_SIZE}px "Noto Sans SC", "Microsoft YaHei", "PingFang SC", sans-serif`;
+    ctx.font = `${FONT_SIZE}px ${FONT_FAMILY}`;
 
     const paragraphs = text.split(/\r?\n/);
     let lines = [];
@@ -62,7 +61,7 @@ function generateLongImage(text) {
     canvas.width = WIDTH;
     canvas.height = HEIGHT;
 
-    ctx.font = `${FONT_SIZE}px "Noto Sans SC", "Microsoft YaHei", "PingFang SC", sans-serif`;
+    ctx.font = `${FONT_SIZE}px ${FONT_FAMILY}`;
     ctx.textBaseline = 'top';
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
@@ -82,13 +81,11 @@ function generateLongImage(text) {
     link.href = dataURL;
     link.click();
 
-    createToast('✅ 长图已生成并下载！（720px 宽，适合手机阅读）');
-    console.log("✅ 长图生成完成并触发下载");
+    createToast(`✅ 长图已下载！（${FONT_SIZE}px · ${document.getElementById ? '已应用设置' : ''}）`);
 }
 
 // 接收消息
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-    console.log("📥 content script 收到消息：", message);
     if (message.action === "generateLongImage") {
         generateLongImage(message.text);
     }
