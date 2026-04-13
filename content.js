@@ -1,4 +1,4 @@
-// content.js
+// content.js —— 使用 getSelection() 获取带换行的原始文本
 function createToast(message) {
     const toast = document.createElement('div');
     toast.style.cssText = `
@@ -17,46 +17,57 @@ function createToast(message) {
     }, 3000);
 }
 
-async function generateLongImage(text) {
-    if (!text || !text.trim()) return;
+async function generateLongImage() {
+    const selection = window.getSelection();
+    if (!selection || selection.rangeCount === 0 || selection.toString().trim() === '') {
+        createToast("❌ 没有选中文字");
+        return;
+    }
 
-    // 读取用户设置
+    // 获取原始选中内容（尽可能保留换行）
+    let selectedText = selection.toString();
+
+    // 如果 toString() 还是丢失换行，可以尝试获取更多上下文（可选增强）
+    // 但大多数情况下 toString() 在 content script 中比 selectionText 更好
+
+    console.log("📋 获取到选中文字长度：", selectedText.length);
+    console.log("前100字符预览：", selectedText.substring(0, 100));
+
     const settings = await chrome.storage.local.get(['fontSize', 'fontFamily']);
     const FONT_SIZE = settings.fontSize || 36;
     const FONT_FAMILY = settings.fontFamily || '"Noto Sans SC", "Microsoft YaHei", "PingFang SC", sans-serif';
-    const LINE_HEIGHT = Math.round(FONT_SIZE * 1.5);
+    const LINE_HEIGHT = Math.round(FONT_SIZE * 1.75);
 
     const WIDTH = 720;
     const PADDING = 60;
 
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
-
     ctx.font = `${FONT_SIZE}px ${FONT_FAMILY}`;
 
-    const paragraphs = text.split(/\r?\n/);
-    let lines = [];
+    const originalLines = selectedText.split(/\r?\n/);
+    let renderedLines = [];
 
-    for (let para of paragraphs) {
-        if (para.trim() === '') {
-            lines.push('');
+    for (let line of originalLines) {
+        if (line.trim() === '') {
+            renderedLines.push('');
             continue;
         }
-        let currentLine = '';
-        for (let char of [...para]) {
-            const testLine = currentLine + char;
-            if (ctx.measureText(testLine).width > WIDTH - PADDING * 2 && currentLine) {
-                lines.push(currentLine);
-                currentLine = char;
+
+        let current = '';
+        for (let char of [...line]) {
+            const test = current + char;
+            if (ctx.measureText(test).width > WIDTH - PADDING * 2 && current.length > 0) {
+                renderedLines.push(current);
+                current = char;
             } else {
-                currentLine = testLine;
+                current = test;
             }
         }
-        if (currentLine) lines.push(currentLine);
-        if (paragraphs.indexOf(para) < paragraphs.length - 1) lines.push('');
+        if (current) renderedLines.push(current);
     }
 
-    const HEIGHT = lines.length * LINE_HEIGHT + PADDING * 2;
+    const HEIGHT = renderedLines.length * LINE_HEIGHT + PADDING * 2;
 
     canvas.width = WIDTH;
     canvas.height = HEIGHT;
@@ -67,7 +78,7 @@ async function generateLongImage(text) {
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
     ctx.fillStyle = '#1f2937';
-    lines.forEach((line, i) => {
+    renderedLines.forEach((line, i) => {
         if (line) ctx.fillText(line, PADDING, PADDING + i * LINE_HEIGHT);
     });
 
@@ -81,12 +92,14 @@ async function generateLongImage(text) {
     link.href = dataURL;
     link.click();
 
-    createToast(`✅ 长图已下载！（${FONT_SIZE}px · ${document.getElementById ? '已应用设置' : ''}）`);
+    createToast(`✅ 长图已下载！（使用 getSelection 获取原始换行）`);
 }
 
 // 接收消息
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((message) => {
     if (message.action === "generateLongImage") {
-        generateLongImage(message.text);
+        generateLongImage();
     }
 });
+
+console.log("🚀 content script 已加载（使用 getSelection 保留换行）");

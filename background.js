@@ -14,19 +14,13 @@ chrome.runtime.onStartup.addListener(createContextMenu);
 createContextMenu();
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {
-    if (info.menuItemId === "generateLongImage" && info.selectionText && tab?.id) {
-        console.log("📤 菜单被点击，准备发送消息给 content script");
-        console.log("选中文本长度：", info.selectionText.length);
+    if (info.menuItemId === "generateLongImage" && tab?.id) {
+        console.log("📤 右键菜单被点击，通知 content script 获取原始选中文字");
 
         chrome.tabs.sendMessage(tab.id, {
-            action: "generateLongImage",
-            text: info.selectionText
-        }, (response) => {
-            if (chrome.runtime.lastError) {
-                console.error("❌ 发送消息失败：", chrome.runtime.lastError.message);
-            } else {
-                console.log("✅ 消息已成功发送给 content script");
-            }
+            action: "generateLongImage"
+        }).catch(err => {
+            console.error("发送消息失败：", err.message);
         });
     }
 });
