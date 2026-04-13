@@ -1,13 +1,21 @@
 {
   "manifest_version": 3,
   "name": "选中文本生成手机阅读长图",
-  "version": "1.0.0",
-  "description": "右键任意选中文本，一键生成适合手机竖屏阅读的长图（720px 宽，自动下载）",
+  "version": "1.2.0",
+  "description": "右键选中文本 → 直接下载手机阅读长图（无弹窗）",
   "permissions": [
     "contextMenus",
-    "storage"
+    "storage",
+    "tabs"
   ],
   "background": {
     "service_worker": "background.js"
-  }
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_end"
+    }
+  ]
 }
