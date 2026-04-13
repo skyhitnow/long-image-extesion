@@ -1,4 +1,4 @@
-// content.js —— 使用 getSelection() 获取带换行的原始文本
+// content.js —— 添加URL解码 + 字符分隔线 + 自适应高度
 function createToast(message) {
     const toast = document.createElement('div');
     toast.style.cssText = `
@@ -24,14 +24,15 @@ async function generateLongImage() {
         return;
     }
 
-    // 获取原始选中内容（尽可能保留换行）
-    let selectedText = selection.toString();
+    let selectedText = selection.toString().trim();
+    let pageUrl = window.location.href;
 
-    // 如果 toString() 还是丢失换行，可以尝试获取更多上下文（可选增强）
-    // 但大多数情况下 toString() 在 content script 中比 selectionText 更好
-
-    console.log("📋 获取到选中文字长度：", selectedText.length);
-    console.log("前100字符预览：", selectedText.substring(0, 100));
+    // ==================== URL 解码：把 %20 等转换为实际字符 ====================
+    try {
+        pageUrl = decodeURIComponent(pageUrl);
+    } catch (e) {
+        console.warn("URL 解码失败，使用原始链接");
+    }
 
     const settings = await chrome.storage.local.get(['fontSize', 'fontFamily']);
     const FONT_SIZE = settings.fontSize || 36;
@@ -45,10 +46,16 @@ async function generateLongImage() {
     const ctx = canvas.getContext('2d');
     ctx.font = `${FONT_SIZE}px ${FONT_FAMILY}`;
 
-    const originalLines = selectedText.split(/\r?\n/);
+    // 构建完整内容：链接 + 分隔线 + 正文
+    let fullText = `来源页面：${pageUrl}\n\n`;
+    fullText += `——————————————\n\n`;     // 字符分隔线
+    fullText += selectedText;
+
+    // 按原始换行分割
+    const lines = fullText.split(/\r?\n/);
     let renderedLines = [];
 
-    for (let line of originalLines) {
+    for (let line of lines) {
         if (line.trim() === '') {
             renderedLines.push('');
             continue;
@@ -67,7 +74,7 @@ async function generateLongImage() {
         if (current) renderedLines.push(current);
     }
 
-    const HEIGHT = renderedLines.length * LINE_HEIGHT + PADDING * 2;
+    const HEIGHT = renderedLines.length * LINE_HEIGHT + PADDING * 2 + 40;
 
     canvas.width = WIDTH;
     canvas.height = HEIGHT;
@@ -78,11 +85,28 @@ async function generateLongImage() {
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
     ctx.fillStyle = '#1f2937';
-    renderedLines.forEach((line, i) => {
-        if (line) ctx.fillText(line, PADDING, PADDING + i * LINE_HEIGHT);
+
+    let y = PADDING + 20;
+    renderedLines.forEach((line) => {
+        if (line) {
+            // 特殊样式处理
+            if (line.startsWith('来源页面：')) {
+                ctx.font = `28px ${FONT_FAMILY}`;
+                ctx.fillStyle = '#374151';
+            } else if (line.includes('————————')) {
+                ctx.font = `22px ${FONT_FAMILY}`;
+                ctx.fillStyle = '#9ca3af';
+            } else {
+                ctx.font = `${FONT_SIZE}px ${FONT_FAMILY}`;
+                ctx.fillStyle = '#1f2937';
+            }
+            ctx.fillText(line, PADDING, y);
+        }
+        y += LINE_HEIGHT;
     });
 
-    ctx.strokeStyle = 'rgba(0,0,0,0.03)';
+    // 轻微卡片边框
+    ctx.strokeStyle = 'rgba(0,0,0,0.04)';
     ctx.lineWidth = 1;
     ctx.strokeRect(PADDING - 10, PADDING - 10, WIDTH - PADDING * 2 + 20, HEIGHT - PADDING * 2 + 20);
 
@@ -92,14 +116,11 @@ async function generateLongImage() {
     link.href = dataURL;
     link.click();
 
-    createToast(`✅ 长图已下载！（使用 getSelection 获取原始换行）`);
+    createToast(`✅ 长图已下载！`);
 }
 
-// 接收消息
 chrome.runtime.onMessage.addListener((message) => {
     if (message.action === "generateLongImage") {
         generateLongImage();
     }
 });
-
-console.log("🚀 content script 已加载（使用 getSelection 保留换行）");
